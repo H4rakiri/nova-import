@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070809">
+<meta name="description" content="Перенесите персонажа из Long Story Short в Nova за несколько шагов. Файл обрабатывается в вашем браузере.">
+<title>Импорт персонажа в Nova</title>
+<style>
+  :root{color-scheme:dark;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#070809;color:#f5f5f3;--line:#303435;--muted:#a3a8a9;--blue:#6b8eff}
+  *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(circle at 75% 4%,#172037 0,transparent 34%),radial-gradient(circle at 0 54%,#12191a 0,transparent 31%),#070809}
+  body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#2c3135 1px,transparent 1px),linear-gradient(90deg,#2c3135 1px,transparent 1px);background-size:40px 40px;mask-image:linear-gradient(to bottom,transparent,#000 40%,transparent 90%)}
+  .shell{position:relative;width:min(1080px,100% - 40px);margin:auto}.topbar{display:flex;align-items:center;justify-content:space-between;padding:27px 0;border-bottom:1px solid #222627}
+  .brand{display:flex;align-items:center;gap:13px;font:700 22px Georgia,serif;letter-spacing:.16em}.brand-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #7d9bff;border-radius:50%;color:#8eabff;font:25px Georgia,serif;letter-spacing:0}
+  .top-note,.eyebrow,.step-number{font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#91999c}.top-note{letter-spacing:.1em}
+  .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290px,.7fr);gap:30px;align-items:center;min-height:390px;padding:54px 0 35px}
+  .eyebrow{display:flex;align-items:center;gap:11px;color:#a8b8ec}.eyebrow:before{content:"";width:22px;height:1px;background:#7d9bff}
+  h1{font:600 clamp(43px,6.1vw,76px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.04em;margin:19px 0 22px;max-width:700px}h1 em{font-style:normal;color:#82a0ff}
+  .lead{max-width:560px;font-size:18px;line-height:1.7;color:#b1b5b7;margin:0}.hero-dial{position:relative;justify-self:center;width:min(320px,100%);aspect-ratio:1;border:1px solid #3d4650;border-radius:50%;box-shadow:0 0 0 16px #0e1114,0 0 0 17px #222a2e,inset 0 0 55px #0e1420;background:radial-gradient(circle,#111721 0,#080b0f 65%)}
+  .hero-dial:before{content:"";position:absolute;inset:16px;border:5px solid transparent;border-top-color:#6d93ff;border-right-color:#6d93ff;border-radius:50%;transform:rotate(-25deg)}
+  .hero-dial:after{content:"";position:absolute;inset:47px;border:1px solid #29313a;border-radius:50%}.dial-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;z-index:1}.dial-star{font:94px/.9 Georgia,serif;color:#91a9ff;text-shadow:0 0 32px #4966bc55}.dial-caption{margin-top:19px;color:#a9afb8;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+  .path{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 30px}.path-item{display:flex;align-items:center;gap:12px;border-top:1px solid #34393d;padding-top:16px;color:#b3b8ba;font-size:14px}.path-item b{color:#83a0ff;font:600 12px system-ui}
+  .workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.85fr);gap:20px;align-items:start;padding-bottom:72px}.panel{border:1px solid #303638;border-radius:30px;background:linear-gradient(155deg,#141718,#0d1011);box-shadow:0 20px 70px #0005;padding:30px}
+  .panel-head{display:flex;justify-content:space-between;align-items:start;gap:15px;margin-bottom:24px}.panel h2{font:600 29px/1.15 Georgia,serif;letter-spacing:-.02em;margin:5px 0 0}.step-number{color:#84a0f4}.pill{border:1px solid #333a3e;border-radius:30px;padding:6px 11px;color:#9da4a5;font-size:11px;white-space:nowrap}
+  .file-input{position:absolute;width:1px;height:1px;opacity:0}.upload{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:205px;text-align:center;border:1px dashed #596578;border-radius:23px;background:radial-gradient(circle at 50% -20%,#1d2949,#12171f 55%,#111516);cursor:pointer;transition:border-color .2s,transform .2s,background .2s;padding:24px}
+  .upload:hover,.file-input:focus-visible+.upload,.upload.drag{border-color:#9bb2ff;transform:translateY(-2px);background:#19233b}.upload-icon{display:grid;place-items:center;width:52px;height:52px;border:1px solid #697b9d;border-radius:50%;color:#a7bbff;font-size:30px;line-height:1;margin-bottom:14px}.upload strong{font-size:17px;font-weight:600}.upload span:last-child{margin-top:4px;color:#a4aeb5;font-size:13px;overflow-wrap:anywhere}
+  .privacy{display:flex;align-items:start;gap:10px;margin:19px 2px 0;color:#9fa8aa;font-size:13px;line-height:1.55}.privacy-symbol{color:#80a3ff;font-size:19px;line-height:1}
+  .card{border:1px solid #414a4d;border-radius:22px;padding:23px;background:#141a1c;margin-top:20px}.card h2{margin:0 0 4px;font-size:28px}.card p{margin:0 0 16px;color:#9fa9ad;font-size:13px}.card dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;padding:16px 0;border-top:1px solid #333b3d}.card dt{color:#a9b0b2}.card dd{margin:0;text-align:right;font-weight:600}.card .muted{border-top:1px solid #333b3d;padding-top:16px;margin:0;line-height:1.6}
+  .transfer-panel{min-height:350px}.transfer-panel>p{margin:0 0 22px;color:#a9b0b2;font-size:14px;line-height:1.7}.field{display:block;margin-bottom:15px}.field span{display:block;margin-bottom:8px;font-size:13px;color:#c0c6c8}.field input{width:100%;height:50px;border:1px solid #41484b;border-radius:13px;padding:0 15px;background:#0b0e0f;color:#f4f5f6;font:16px system-ui;outline:0}.field input:focus{border-color:#7b9cff;box-shadow:0 0 0 3px #668bff22}.field input::placeholder{color:#697174}
+  .button-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}button{border:0;border-radius:100px;padding:14px 19px;font:600 15px system-ui;cursor:pointer;transition:filter .2s,transform .2s}button:hover{filter:brightness(1.13);transform:translateY(-1px)}button:focus-visible{outline:2px solid #d5e0ff;outline-offset:3px}button:disabled{opacity:.5;cursor:wait}.primary{background:#7295ff;color:#0a1020;flex:1}.secondary{background:#222729;color:#e0e6e8;border:1px solid #3a4346}.fallback{margin:18px 0 0;color:#8f999c;font-size:12px;line-height:1.6}.fallback code{color:#bac7e8;overflow-wrap:anywhere}
+  .waiting{display:flex;align-items:center;gap:14px;border:1px dashed #3b4448;border-radius:17px;padding:18px;color:#929b9d;font-size:14px}.waiting-circle{width:18px;height:18px;border:2px solid #53667c;border-top-color:#8eacff;border-radius:50%}
+  #status{min-height:22px;margin:17px 0 0;font-size:13px;line-height:1.5}.error{color:#ff9696!important}.success{color:#8cdaa8!important}
+  footer{display:flex;justify-content:space-between;gap:20px;border-top:1px solid #222829;padding:22px 0 32px;color:#818b8d;font-size:12px}footer span:last-child{text-align:right}
+  [hidden]{display:none!important}
+  @media(max-width:780px){.hero{grid-template-columns:1fr;min-height:0;padding:48px 0 42px}.hero-dial{display:none}.workspace{grid-template-columns:1fr}.path{gap:6px}.path-item{font-size:12px}.panel{padding:24px}}
+  @media(max-width:500px){.shell{width:min(100% - 28px,1080px)}.topbar{padding:20px 0}.top-note{display:none}.hero{padding:43px 0 34px}h1{font-size:44px}.lead{font-size:16px}.path{grid-template-columns:1fr;gap:0;margin-bottom:25px}.path-item{padding:9px 0;border-top:1px solid #272c2e}.panel{padding:21px;border-radius:24px}.panel h2{font-size:26px}.upload{min-height:175px}.button-row{display:grid}.primary{width:100%}footer{display:block}footer span:last-child{text-align:left;display:block;margin-top:6px}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
+</style>
+<div class="shell">
+  <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true">✦</span>NOVA</div><span class="top-note">Инструмент для твоего приключения</span></header>
+  <main>
+    <section class="hero"><div><div class="eyebrow">Перенос персонажа</div><h1>Твой герой.<br><em>В новом круге.</em></h1><p class="lead">Продолжай приключение с Nova. Перенеси персонажа из Long Story Short за пару шагов — без ручного заполнения характеристик.</p></div><div class="hero-dial" aria-hidden="true"><div class="dial-center"><span class="dial-star">✦</span><span class="dial-caption">История продолжается</span></div></div></section>
+    <nav class="path" aria-label="Этапы импорта"><div class="path-item"><b>01</b> Выбери файл</div><div class="path-item"><b>02</b> Проверь персонажа</div><div class="path-item"><b>03</b> Передай в Nova</div></nav>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="file-heading"><div class="panel-head"><div><span class="step-number">Подготовка</span><h2 id="file-heading">Файл персонажа</h2></div><span class="pill">JSON · Long Story Short</span></div>
+        <input id="file" class="file-input" type="file" accept=".json,application/json"><label class="upload" id="dropzone" for="file"><span class="upload-icon" aria-hidden="true">↑</span><strong>Выбрать файл персонажа</strong><span id="file-name">или перетащи JSON сюда</span></label>
+        <p class="privacy"><span class="privacy-symbol" aria-hidden="true">✦</span><span>Файл обрабатывается в твоём браузере. На сервер он не загружается.</span></p>
+        <div id="preview" hidden class="card" aria-live="polite"></div>
+      </section>
+      <section class="panel transfer-panel" aria-labelledby="transfer-heading"><div class="panel-head"><div><span class="step-number">Отправка</span><h2 id="transfer-heading">Передать в Nova</h2></div></div>
+        <p>Открой <b>Персонажи → Импорт</b> на устройстве. Nova покажет адрес и шестизначный код. Устройство и телефон или компьютер должны быть в одной сети Wi‑Fi.</p>
+        <div id="waiting" class="waiting"><span class="waiting-circle" aria-hidden="true"></span>Сначала выбери файл — здесь появится отправка.</div>
+        <div id="transfer" hidden>
+          <label class="field" for="address"><span>Адрес Nova</span><input id="address" inputmode="decimal" autocomplete="off" placeholder="192.168.1.42"></label>
+          <label class="field" for="code"><span>Код с экрана</span><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label>
+          <div class="button-row"><button id="send" class="primary" type="button">Передать в Nova ↗</button><button id="download" class="secondary" type="button">Скачать файл</button></div>
+          <p class="fallback">Если браузер не может подключиться к Nova, скачай файл и загрузи его по адресу <code>http://адрес-Nova/import</code>.</p>
+          <p id="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer><span>Nova · Персонаж всегда под рукой</span><span>Импорт без регистрации и облачного хранения</span></footer>
+</div>
+<script>
+/* BEGIN INLINE CONVERTER */
+/* Nova character interchange v1. Keep Long Story Short specifics on this side. */
+const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+/* Must match src/dial_traits.c, not the order of the source JSON. */
+const SKILLS = ['athletics', 'acrobatics', 'sleight of hand', 'stealth',
+  'investigation', 'history', 'arcana', 'nature', 'religion', 'perception',
+  'insight', 'medicine', 'animal handling', 'survival', 'performance',
+  'intimidation', 'deception', 'persuasion'];
+const value = (object, key) => object?.[key]?.value;
+const integer = (v, fallback, min, max) => {
+  if (typeof v === 'string' && !/^\s*\d+\s*$/.test(v)) return fallback;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+};
+const limited = (v, bytes) => {
+  const s = String(v ?? '').trim();
+  if (!s || new TextEncoder().encode(s).length >= bytes) throw Error('Слишком длинное или пустое поле персонажа');
+  return s;
+};
+
+function convertLss(raw) {
+  const outer = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (outer?.jsonType !== 'character' || typeof outer.data !== 'string') throw Error('Это не экспорт персонажа Long Story Short');
+  if (outer.version !== '2') throw Error(`Неизвестная версия экспорта: ${outer.version ?? 'нет'}`);
+  const d = JSON.parse(outer.data);
+  if (d.jsonType !== 'character' || !d.stats || !d.vitality || !d.info) throw Error('В экспорте не хватает данных персонажа');
+  if (ABILITIES.some(k => !Number.isInteger(d.stats[k]?.score))) throw Error('Не найдены все шесть характеристик');
+  const level = integer(value(d.info, 'level'), 1, 1, 20);
+  const hpMax = integer(value(d.vitality, 'hp-max'), 1, 1, 999);
+  const hp = integer(value(d.vitality, 'hp-current'), hpMax, 0, hpMax);
+  const scores = ABILITIES.map(k => integer(d.stats[k]?.score, 10, 1, 30));
+  const casting = ABILITIES.indexOf(d.spellsInfo?.base?.code);
+  const suggestedDc = casting < 0 ? 10 : 8 + integer(d.proficiency, 2, 0, 9) + Math.floor((scores[casting] - 10) / 2);
+  const dc = integer(d.spellsInfo?.save?.value, suggestedDc, 0, 99);
+  const skill = SKILLS.map(k => integer(d.skills?.[k]?.isProf, 0, 0, 2));
+  const save = ABILITIES.reduce((bits, k, i) => bits | (d.saves?.[k]?.isProf ? 1 << i : 0), 0);
+  const xp = integer(value(d.info, 'experience'), 0, 0, 9999999);
+  const background = [...String(value(d.info, 'background') || '')].reduce((s, ch) =>
+    new TextEncoder().encode(s + ch).length < 72 ? s + ch : s, '');
+  const result = {
+    format: 'nova.character', version: 1,
+    name: limited(d.name?.value, 64),
+    class: limited(value(d.info, 'charClass') || 'Персонаж', 32),
+    race: limited(value(d.info, 'race') || 'Не указана', 40),
+    background,
+    level, xp, hp, hpMax,
+    ac: integer(value(d.vitality, 'ac'), 10, 0, 99), dc,
+    ability: scores, skill, save, inspiration: Boolean(d.inspiration)
+  };
+  return { character: result, omitted: ['заклинания', 'оружие', 'заметки', 'произвольные ресурсы'],
+    source: `Long Story Short · экспорт ${outer.version} · правила ${outer.edition ?? '?'}/${outer.sheetEdition ?? '?'}` };
+}
+
+/* END INLINE CONVERTER */
+const $=id=>document.getElementById(id); let converted;
+if(typeof location!=='undefined' && location.hostname==='127.0.0.1' && location.port==='8765')
+  $('address').value=location.host;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function showFile(file){
+  $('preview').hidden=false; $('transfer').hidden=true; converted=null;
+  $('waiting').hidden=false;
+  $('file-name').textContent=file?.name||'или перетащи JSON сюда';
+  try{
+    if(!file || file.size>1024*1024) throw Error('Выбери JSON-файл размером до 1 МБ');
+    converted=convertLss(await file.text()); const c=converted.character;
+    $('preview').innerHTML=`<h2>${esc(c.name)}</h2><p>${esc(converted.source)}</p><dl><dt>Класс</dt><dd>${esc(c.class)}</dd><dt>Раса</dt><dd>${esc(c.race)}</dd><dt>Уровень</dt><dd>${c.level}</dd><dt>Хиты</dt><dd>${c.hp}/${c.hpMax}</dd><dt>КД</dt><dd>${c.ac}</dd><dt>Сл</dt><dd>${c.dc}</dd><dt>Опыт</dt><dd>${c.xp}</dd></dl><p class="muted">Переносятся также характеристики, владения навыками и спасбросками, вдохновение. Не переносятся: ${esc(converted.omitted.join(', '))}.</p>`;
+    $('waiting').hidden=true;
+    $('transfer').hidden=false;
+  }catch(e){$('preview').innerHTML=`<p class="error">${esc(e.message)}</p>`}
+}
+$('file').onchange=()=>showFile($('file').files[0]);
+$('dropzone').ondragover=e=>{e.preventDefault();$('dropzone').classList.add('drag')};
+$('dropzone').ondragleave=()=>$('dropzone').classList.remove('drag');
+$('dropzone').ondrop=e=>{e.preventDefault();$('dropzone').classList.remove('drag');showFile(e.dataTransfer?.files?.[0])};
+$('send').onclick=async()=>{
+  if(!converted)return;
+  const host=$('address').value.trim(),code=$('code').value.trim();
+  if(!/^(?:\d{1,3}\.){3}\d{1,3}(?::\d{2,5})?$/.test(host)||!/^\d{6}$/.test(code)){ $('status').textContent='Проверь адрес и шестизначный код с экрана Nova';return;}
+  $('send').disabled=true;$('status').textContent='Передача…';
+  try{
+    const response=await fetch(`http://${host}/api/import`,{method:'POST',headers:{'Content-Type':'application/json','X-Nova-Code':code},body:JSON.stringify(converted.character)});
+    const message=await response.text(); if(!response.ok)throw Error(message||`Ошибка ${response.status}`);
+    $('status').textContent='Персонаж добавлен в Nova';$('status').className='success';
+  }catch(e){$('status').textContent=`Не удалось передать: ${e.message}. Проверь Wi-Fi и разрешение браузера на доступ к локальной сети.`;$('status').className='error'}
+  finally{$('send').disabled=false}
+};
+$('download').onclick=()=>{
+  if(!converted)return;
+  const blob=new Blob([JSON.stringify(converted.character)],{type:'application/json'});
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url;a.download='nova-character.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+</script>
+</html>
