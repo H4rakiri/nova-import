@@ -58,6 +58,43 @@ const SKILLS = ['athletics', 'acrobatics', 'sleight of hand', 'stealth',
   'investigation', 'history', 'arcana', 'nature', 'religion', 'perception',
   'insight', 'medicine', 'animal handling', 'survival', 'performance',
   'intimidation', 'deception', 'persuasion'];
+const SLOT_LIMITS = [0, 4, 3, 3, 3, 3, 2, 2, 1, 1];
+const RESOURCE_LABELS = {
+  slot1: 'Ячейки 1 ур.', slot2: 'Ячейки 2 ур.', slot3: 'Ячейки 3 ур.',
+  slot4: 'Ячейки 4 ур.', slot5: 'Ячейки 5 ур.', slot6: 'Ячейки 6 ур.',
+  slot7: 'Ячейки 7 ур.', slot8: 'Ячейки 8 ур.', slot9: 'Ячейки 9 ур.',
+  pact: 'Ячейки договора', ki: 'Ци', sorcery: 'Единицы чародейства',
+  rage: 'Ярость', bardic: 'Вдохновение барда', channel: 'Божественный канал',
+  wildShape: 'Дикий облик', layOnHands: 'Наложение рук', divineSense: 'Божественное чувство',
+  secondWind: 'Второе дыхание', actionSurge: 'Всплеск действий', superiority: 'Кости превосходства',
+  arcaneRecovery: 'Магическое восстановление', arcanum: 'Таинственный арканум',
+  genius: 'Вспышка гениальности', hitDice: 'Кости хитов'
+};
+const RESOURCE_LIMITS = {
+  slot1: 4, slot2: 3, slot3: 3, slot4: 3, slot5: 3, slot6: 2, slot7: 2, slot8: 1, slot9: 1,
+  pact: 4, ki: 99, sorcery: 99, rage: 99, bardic: 99, channel: 99, wildShape: 99,
+  layOnHands: 999, divineSense: 99, secondWind: 99, actionSurge: 99, superiority: 99,
+  arcaneRecovery: 99, arcanum: 4, genius: 99, hitDice: 99
+};
+const RESOURCE_ALIASES = new Map();
+const resourceKey = name => String(name ?? '').normalize('NFKC').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, '');
+for (const [id, names] of Object.entries({
+  ki: ['ki', 'ki points', 'ци', 'очки ци'],
+  sorcery: ['sorcery point', 'sorcery points', 'sorcery', 'единица чародейства', 'единицы чародейства'],
+  rage: ['rage', 'rages', 'ярость'],
+  bardic: ['bardic inspiration', 'inspiration die', 'inspiration dice', 'вдохновение барда'],
+  channel: ['channel divinity', 'божественный канал'],
+  wildShape: ['wild shape', 'wild shapes', 'дикий облик'],
+  layOnHands: ['lay on hands', 'наложение рук'],
+  divineSense: ['divine sense', 'божественное чувство'],
+  secondWind: ['second wind', 'второе дыхание'],
+  actionSurge: ['action surge', 'всплеск действий'],
+  superiority: ['superiority die', 'superiority dice', 'кости превосходства'],
+  arcaneRecovery: ['arcane recovery', 'магическое восстановление'],
+  arcanum: ['mystic arcanum', 'таинственный арканум'],
+  genius: ['flash of genius', 'вспышка гениальности']
+})) for (const name of names) RESOURCE_ALIASES.set(resourceKey(name), id);
+
 const value = (object, key) => object?.[key]?.value;
 const integer = (v, fallback, min, max) => {
   if (typeof v === 'string' && !/^\s*\d+\s*$/.test(v)) return fallback;
@@ -69,6 +106,110 @@ const limited = (v, bytes) => {
   if (!s || new TextEncoder().encode(s).length >= bytes) throw Error('Слишком длинное или пустое поле персонажа');
   return s;
 };
+
+function resourceCounter(id, maxValue, leftValue) {
+  const max = integer(maxValue, 0, 1, RESOURCE_LIMITS[id]);
+  if (max < 1) return null;
+  const left = leftValue == null ? max : integer(leftValue, -1, 0, max);
+  if (left < 0) return null;
+  return { id, label: RESOURCE_LABELS[id], max, left };
+}
+
+function resourceFormula(expression, d, scores, level) {
+  if (typeof expression !== 'string' || !expression.trim()) return null;
+  const mods = Object.fromEntries(ABILITIES.map((key, index) => [key.toUpperCase(), Math.floor((scores[index] - 10) / 2)]));
+  const vars = { ...mods, LVL: level, PROF: integer(d.proficiencyCustom || d.proficiency, 2, 0, 9) };
+  const found = expression.match(/\[[A-Za-z]+\]|\d+(?:\.\d+)?|[A-Za-z]+|[()+\-*/ ,]/g);
+  if (!found || found.join('').replace(/\s/g, '') !== expression.replace(/\s/g, '')) return null;
+  const tokens = found.filter(token => !/^\s+$/.test(token));
+  let at = 0;
+  const peek = () => tokens[at];
+  const take = () => tokens[at++];
+  const primary = () => {
+    const token = take();
+    if (token === '+' || token === '-') return (token === '-' ? -1 : 1) * primary();
+    if (token === '(') { const result = sum(); if (take() !== ')') throw Error('formula'); return result; }
+    if (/^\d/.test(token ?? '')) return Number(token);
+    if (/^\[[A-Za-z]+\]$/.test(token ?? '')) {
+      const result = vars[token.slice(1, -1).toUpperCase()];
+      if (result == null) throw Error('variable');
+      return result;
+    }
+    if (/^[A-Za-z]+$/.test(token ?? '') && take() === '(') {
+      const args = [];
+      if (peek() !== ')') { do { args.push(sum()); if (peek() !== ',') break; take(); } while (true); }
+      if (take() !== ')') throw Error('function');
+      const fn = { min: Math.min, max: Math.max, round: Math.round, floor: Math.floor,
+        ceil: Math.ceil, abs: Math.abs }[token.toLowerCase()];
+      if (!fn || !args.length) throw Error('function');
+      return fn(...args);
+    }
+    throw Error('value');
+  };
+  const product = () => { let n = primary(); while (peek() === '*' || peek() === '/') { const op = take(); const rhs = primary(); n = op === '*' ? n * rhs : n / rhs; } return n; };
+  const sum = () => { let n = product(); while (peek() === '+' || peek() === '-') { const op = take(); const rhs = product(); n = op === '+' ? n + rhs : n - rhs; } return n; };
+  try { const result = sum(); return at === tokens.length && Number.isFinite(result) ? result : null; }
+  catch { return null; }
+}
+
+function extractResources(d, level, scores) {
+  const resources = new Map();
+  const omitted = [];
+  const add = (counter, sourceName) => {
+    if (!counter) {
+      if (sourceName) omitted.push(String(sourceName).slice(0, 60));
+      return;
+    }
+    if (resources.has(counter.id)) {
+      if (sourceName) omitted.push(String(sourceName).slice(0, 60));
+      return;
+    }
+    resources.set(counter.id, counter);
+  };
+  const slots = (source, idPrefix, keyPrefix) => {
+    for (let circle = 1; circle <= 9; circle++) {
+      const slot = source?.[`slots-${circle}`];
+      if (!slot || slot.value == null) continue;
+      const max = integer(slot.value, -1, 0, SLOT_LIMITS[circle]);
+      if (max < 0) { omitted.push(`${keyPrefix} ${circle} ур.`); continue; }
+      if (max < 1) continue;
+      const spent = slot.filled == null ? 0 : integer(slot.filled, -1, 0, max);
+      if (spent < 0) { omitted.push(`${keyPrefix} ${circle} ур.`); continue; }
+      add(resourceCounter(`${idPrefix}${circle}`, max, max - spent), `${keyPrefix} ${circle} ур.`);
+    }
+  };
+  slots(d.spells, 'slot', 'Ячейки');
+  const pactSlots = Object.values(d.spellsPact ?? {}).filter(slot => slot && slot.value != null);
+  if (pactSlots.length) {
+    const slot = pactSlots[0];
+    const max = integer(slot.value, -1, 0, RESOURCE_LIMITS.pact);
+    const spent = slot.filled == null ? 0 : integer(slot.filled, -1, 0, max);
+    if (max < 0 || spent < 0) omitted.push('Ячейки договора');
+    else if (max > 0) add(resourceCounter('pact', max, max - spent), 'Ячейки договора');
+    if (pactSlots.length > 1) omitted.push('Дополнительные ячейки договора');
+  }
+
+  const hitDice = d.vitality?.['hp-dice-current'];
+  if (hitDice?.value != null && level > 0) {
+    const max = Math.min(level, RESOURCE_LIMITS.hitDice);
+    add(resourceCounter('hitDice', max, hitDice.value));
+  }
+
+  for (const resource of Object.values(d.resources ?? {})) {
+    if (!resource || typeof resource !== 'object') continue;
+    const name = String(resource.name ?? '').trim();
+    const id = RESOURCE_ALIASES.get(resourceKey(name));
+    if (!id) {
+      if (name) omitted.push(name.slice(0, 60));
+      continue;
+    }
+    const formulaMax = resource.max == null
+      ? resourceFormula(resource.maxExpr, d, scores, level)
+      : resource.max;
+    add(resourceCounter(id, formulaMax, resource.current), name || RESOURCE_LABELS[id]);
+  }
+  return { resources: [...resources.values()], omitted };
+}
 
 function convertLss(raw) {
   const outer = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -89,6 +230,7 @@ function convertLss(raw) {
   const xp = integer(value(d.info, 'experience'), 0, 0, 9999999);
   const background = [...String(value(d.info, 'background') || '')].reduce((s, ch) =>
     new TextEncoder().encode(s + ch).length < 72 ? s + ch : s, '');
+  const extracted = extractResources(d, level, scores);
   const result = {
     format: 'nova.character', version: 1,
     name: limited(d.name?.value, 64),
@@ -97,9 +239,9 @@ function convertLss(raw) {
     background,
     level, xp, hp, hpMax,
     ac: integer(value(d.vitality, 'ac'), 10, 0, 99), dc,
-    ability: scores, skill, save, inspiration: Boolean(d.inspiration)
+    ability: scores, skill, save, inspiration: Boolean(d.inspiration), resources: extracted.resources
   };
-  return { character: result, omitted: ['заклинания', 'оружие', 'заметки', 'произвольные ресурсы'],
+  return { character: result, omitted: [...new Set(['книга заклинаний', 'оружие', 'заметки', ...extracted.omitted])],
     source: `Long Story Short · экспорт ${outer.version} · правила ${outer.edition ?? '?'}/${outer.sheetEdition ?? '?'}` };
 }
 
@@ -115,7 +257,9 @@ async function showFile(file){
   try{
     if(!file || file.size>1024*1024) throw Error('Выбери JSON-файл размером до 1 МБ');
     converted=convertLss(await file.text()); const c=converted.character;
-    $('preview').innerHTML=`<h2>${esc(c.name)}</h2><p>${esc(converted.source)}</p><dl><dt>Класс</dt><dd>${esc(c.class)}</dd><dt>Раса</dt><dd>${esc(c.race)}</dd><dt>Уровень</dt><dd>${c.level}</dd><dt>Хиты</dt><dd>${c.hp}/${c.hpMax}</dd><dt>КД</dt><dd>${c.ac}</dd><dt>Сл</dt><dd>${c.dc}</dd><dt>Опыт</dt><dd>${c.xp}</dd></dl><p class="muted">Переносятся также характеристики, владения навыками и спасбросками, вдохновение. Не переносятся: ${esc(converted.omitted.join(', '))}.</p>`;
+    const resourceSummary=c.resources.length?c.resources.map(r=>`${esc(r.label)} ${r.left}/${r.max}`).join(' · '):'в экспорте не найдены';
+    const omitted=converted.omitted.length?`Не перенесутся: ${converted.omitted.map(esc).join(', ')}.`:'Все поддерживаемые данные перенесутся.';
+    $('preview').innerHTML=`<h2>${esc(c.name)}</h2><p>${esc(converted.source)}</p><dl><dt>Класс</dt><dd>${esc(c.class)}</dd><dt>Раса</dt><dd>${esc(c.race)}</dd><dt>Уровень</dt><dd>${c.level}</dd><dt>Хиты</dt><dd>${c.hp}/${c.hpMax}</dd><dt>КД</dt><dd>${c.ac}</dd><dt>Сл</dt><dd>${c.dc}</dd><dt>Опыт</dt><dd>${c.xp}</dd><dt>Вдохновение</dt><dd>${c.inspiration?'есть':'нет'}</dd></dl><p><strong>Ячейки и ресурсы:</strong> ${resourceSummary}</p><p class="muted">Переносятся характеристики, владения навыками и спасбросками. ${omitted}</p>`;
     $('waiting').hidden=true;
     $('transfer').hidden=false;
   }catch(e){$('preview').innerHTML=`<p class="error">${esc(e.message)}</p>`}
